@@ -3,7 +3,7 @@
 """يبني موقع مصحف النور: صفحات ثابتة للقرآن الكريم + بث إذاعة القرآن الكريم."""
 import json, os, shutil, urllib.request
 
-BASE = "https://albaraka-shop-inv.github.io/quran/"
+BASE = "https://quran-noor-bsl.pages.dev/"
 SITE = "مصحف النور"
 OUT = "_site"
 CSS = r""":root{--bg:#faf7ef;--panel:#fffdf7;--ink:#1d2a23;--muted:#5f6b64;--green:#0f5132;--green2:#14684a;--soft:#e8f0e9;--gold:#b08d57;--line:#e5dcc8;--r:14px;--sh:0 1px 2px rgba(20,40,30,.06),0 10px 26px rgba(20,40,30,.05)}
@@ -75,6 +75,19 @@ audio{width:100%;margin:6px 0 12px}
 .ftr-brand{font-weight:800;color:var(--green);font-size:1.05rem;margin:0 0 6px}
 .ftr-nav{display:flex;gap:14px;flex-wrap:wrap;margin:12px 0}.ftr-nav a{color:var(--muted)}
 .ftr-note{font-size:.8rem;margin:10px 0 0}
+.share{margin:18px 0 0;padding:16px;background:var(--panel);border:1px solid var(--line);border-radius:var(--r)}
+.share-line{text-align:center;font-weight:800;color:var(--green);margin:0 0 14px;font-size:1.05rem}
+.share-btns{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+.sh{width:46px;height:46px;border-radius:12px;display:inline-flex;align-items:center;justify-content:center;border:0;cursor:pointer;background:var(--soft);color:#fff;transition:transform .12s ease,opacity .12s ease}
+.sh:hover{transform:translateY(-2px);opacity:.92}
+.sh svg{width:24px;height:24px;fill:currentColor;display:block}
+.sh-fb{background:#1877F2}.sh-wa{background:#25D366}.sh-tg{background:#229ED9}.sh-x{background:#000}.sh-ms{background:#0084FF}
+.sh-cp,.sh-nat{background:var(--green)}
+.share-ok{text-align:center;color:var(--green);font-size:.85rem;margin:8px 0 0;min-height:1.2em}
+.ftr-credit{display:flex;align-items:center;gap:8px;justify-content:center;flex-wrap:wrap;color:var(--muted);font-size:.85rem;margin:14px 0 0}
+.ftr-wa{display:inline-flex;width:20px;height:20px;color:#25D366}
+.ftr-wa svg{width:18px;height:18px;fill:currentColor}
+@media(max-width:520px){.sh{width:42px;height:42px}}
 @media(max-width:520px){body{font-size:16px}.grid{grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:8px}.nav{gap:10px;font-size:.88rem}}
 """
 
@@ -102,7 +115,14 @@ if(inp&&grid){var norm=function(s){return (s||'').replace(/[\u064B-\u0652\u0670\
 var cs=$$('.card',grid).map(function(c){return {el:c,name:norm(c.getAttribute('data-name')),num:c.getAttribute('data-num')}}),no=$('#noRes');
 var filt=function(v){var t=norm(v),d=(v||'').replace(/[\u0660-\u0669]/g,function(x){return '\u0660\u0661\u0662\u0663\u0664\u0665\u0666\u0667\u0668\u0669'.indexOf(x)}).trim(),sh=0;
 cs.forEach(function(c){var ok=!t||c.name.indexOf(t)>-1||(d&&c.num===d);c.el.hidden=!ok;if(ok)sh++});if(no)no.hidden=sh>0};
-inp.addEventListener('input',function(){filt(inp.value)});var pq=new URLSearchParams(location.search).get('q');if(pq){inp.value=pq;filt(pq)}}})();
+inp.addEventListener('input',function(){filt(inp.value)});var pq=new URLSearchParams(location.search).get('q');if(pq){inp.value=pq;filt(pq)}}
+var sb=document.querySelector('.share'),cpb=document.querySelector('[data-copy]');
+function cpDone(){var o=document.querySelector('.share-ok');if(o){o.textContent='تم نسخ الرابط';setTimeout(function(){o.textContent=''},2500)}}
+function cpFallback(u){var t=document.createElement('textarea');t.value=u;t.style.position='fixed';t.style.opacity='0';document.body.appendChild(t);t.select();try{document.execCommand('copy');cpDone()}catch(e){}document.body.removeChild(t)}
+if(cpb){cpb.addEventListener('click',function(){var u=cpb.getAttribute('data-copy');if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(u).then(cpDone,function(){cpFallback(u)})}else{cpFallback(u)}})}
+var nat=document.querySelector('.sh-nat');
+if(nat&&navigator.share){nat.hidden=false;nat.addEventListener('click',function(){var t=(sb&&sb.getAttribute('data-text'))||document.title;navigator.share({title:document.title,text:t,url:location.href}).catch(function(){})})}
+})();
 """
 
 SVG = r"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="مصحف النور"><rect width="64" height="64" rx="14" fill="#0f5132"/><circle cx="32" cy="32" r="18" fill="none" stroke="#b08d57" stroke-width="2.5"/><path d="M32 16l3.6 9.6L45 29l-9.4 3.4L32 42l-3.6-9.6L19 29l9.4-3.4z" fill="#f2e8d6"/><circle cx="32" cy="32" r="3.4" fill="#0f5132"/></svg>
@@ -144,6 +164,27 @@ STREAMS = [
     ("إذاعة الترتيل", "https://backup.qurango.net/radio/tarateel"),
 ]
 
+
+SHARE_TEXT = "شارك الموقع واغتنم جبال من الحسنات"
+
+def share_block(url):
+    from urllib.parse import quote
+    u = quote(url, safe="")
+    t = quote(SHARE_TEXT, safe="")
+    return """<section class="share" aria-label="مشاركة الموقع" data-text="%s">
+  <p class="share-line">%s</p>
+  <div class="share-btns">
+    <a class="sh sh-fb" href="https://www.facebook.com/sharer/sharer.php?u=%s" target="_blank" rel="noopener nofollow" aria-label="مشاركة على فيسبوك" title="فيسبوك"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13.6 21v-7.3h2.5l.4-2.9h-2.9V9c0-.8.2-1.4 1.4-1.4h1.6V5c-.3 0-1.2-.1-2.3-.1-2.3 0-3.8 1.4-3.8 3.9v2H8v2.9h2.5V21h3.1z"/></svg></a>
+    <a class="sh sh-wa" href="https://wa.me/?text=%s" target="_blank" rel="noopener nofollow" aria-label="مشاركة على واتساب" title="واتساب"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2a8.8 8.8 0 0 0-7.5 13.4L3.2 20.8l4.3-1.3A8.8 8.8 0 1 0 12 3.2zm4.1 12c-.2.5-1 1-1.4 1.1-.4.1-.9.1-1.5-.1-.4-.1-.9-.3-1.5-.6-2.6-1.2-4.3-3.8-4.4-4-.1-.2-1-1.3-1-2.5 0-1.2.6-1.8.9-2.1.2-.2.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.8 1.8c.1.2 0 .4-.1.5l-.3.4c-.1.1-.3.3-.1.6.2.3.7 1.2 1.6 1.9 1.1.9 1.6 1 1.9 1.1.2.1.4.1.6-.1l.8-.9c.2-.2.3-.2.5-.1l1.8.9c.2.1.4.2.4.3.1.1.1.6-.1 1z"/></svg></a>
+    <a class="sh sh-tg" href="https://t.me/share/url?url=%s&amp;text=%s" target="_blank" rel="noopener nofollow" aria-label="مشاركة على تيليجرام" title="تيليجرام"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21.9 4.3 2.9 11.6c-1 .4-1 1.3-.2 1.6l4.6 1.4 1.8 5.5c.2.6.6.7 1.1.3l2.6-2 4.7 3.5c.6.4 1.1.2 1.3-.6l3.3-15.4c.2-.9-.3-1.3-1.2-1zM9.7 14.4l-.4 3.1-1.2-3.9 8.6-5.4-7 6.2z"/></svg></a>
+    <a class="sh sh-x" href="https://twitter.com/intent/tweet?url=%s&amp;text=%s" target="_blank" rel="noopener nofollow" aria-label="مشاركة على إكس" title="إكس"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17.5 3h3l-6.6 7.5L21.7 21h-5.4l-4.2-5.5L7 21H4l7-8L2.6 3h5.5l3.8 5L17.5 3zm-1 16h1.5L7.6 4.6H6L16.5 19z"/></svg></a>
+    <a class="sh sh-ms" href="https://www.facebook.com/dialog/send?app_id=291494419107518&amp;link=%s&amp;redirect_uri=%s" target="_blank" rel="noopener nofollow" aria-label="مشاركة على ماسنجر" title="ماسنجر"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3C6.5 3 2.5 6.9 2.5 12c0 2.8 1.3 5.3 3.3 6.9v3l3-1.6c.9.2 1.9.4 2.9.4 5.5 0 9.5-3.9 9.5-9S17.5 3 12 3zm1 11.5-2.4-2.5-4.6 2.5 5-5.3 2.4 2.5 4.6-2.5-5 5.3z"/></svg></a>
+    <button class="sh sh-cp" type="button" data-copy="%s" aria-label="نسخ الرابط" title="نسخ الرابط"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h9a2 2 0 0 1 2 2v12h-2V5H9V3zM5 7h9a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2z"/></svg></button>
+    <button class="sh sh-nat" type="button" hidden aria-label="مشاركة عبر الهاتف" title="مشاركة"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l4 4h-2.5v6h-3V7H8l4-4zM5 12h3v7h8v-7h3v9H5v-9z"/></svg></button>
+  </div>
+  <p class="share-ok" role="status" aria-live="polite"></p>
+</section>""" % (SHARE_TEXT, SHARE_TEXT, u, t, u, t, u, t, u, u, url)
+
 def audio(server, n):
     return server + "%03d.mp3" % n
 
@@ -166,6 +207,8 @@ FOOTER = """<footer class="ftr"><div class="wrap">
 <p class="ftr-brand">مصحف النور</p>
 <p>القرآن الكريم كاملاً بصوت اثني عشر قارئاً، وبث مباشر لإذاعة القرآن الكريم.</p>
 <nav class="ftr-nav" aria-label="روابط"><a href="index.html">الرئيسية</a><a href="reciters.html">القراء</a><a href="live.html">البث المباشر</a><a href="about.html">عن الموقع ومصادر الملفات</a></nav>
+<p class="ftr-credit">الموقع من عمل مصطفى يوسف، صدقة جارية لي ولكم
+<a class="ftr-wa" href="https://wa.me/201152876419?text=%D8%A7%D9%84%D8%B3%D9%84%D8%A7%D9%85%20%D8%B9%D9%84%D9%8A%D9%83%D9%85%D8%8C%20%D9%88%D8%B5%D9%84%D8%AA%D9%86%D9%8A%20%D8%B5%D9%81%D8%AD%D8%A9%20%D9%85%D8%B5%D8%AD%D9%81%20%D8%A7%D9%84%D9%86%D9%88%D8%B1%20%D9%88%D8%A3%D8%AD%D8%A8%D8%A8%D8%AA%20%D8%A3%D8%B3%D8%A3%D9%84%20%D8%B9%D9%86%D9%87%D8%A7" target="_blank" rel="noopener" aria-label="واتساب مصطفى يوسف" title="واتساب"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2a8.8 8.8 0 0 0-7.5 13.4L3.2 20.8l4.3-1.3A8.8 8.8 0 1 0 12 3.2zm4.1 12c-.2.5-1 1-1.4 1.1-.4.1-.9.1-1.5-.1-.4-.1-.9-.3-1.5-.6-2.6-1.2-4.3-3.8-4.4-4-.1-.2-1-1.3-1-2.5 0-1.2.6-1.8.9-2.1.2-.2.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.8 1.8c.1.2 0 .4-.1.5l-.3.4c-.1.1-.3.3-.1.6.2.3.7 1.2 1.6 1.9 1.1.9 1.6 1 1.9 1.1.2.1.4.1.6-.1l.8-.9c.2-.2.3-.2.5-.1l1.8.9c.2.1.4.2.4.3.1.1.1.6-.1 1z"/></svg></a></p>
 <p class="ftr-note">نص المصحف بالرسم العثماني من مشروع quran.com (نص مجمع الملك فهد). التلاوات من mp3quran.net. الموقع مجاني ولا يجمع بيانات الزوار.</p>
 </div></footer><script src="app.js" defer></script></body></html>"""
 
@@ -181,10 +224,10 @@ def head(title, desc, canon, extra=""):
     return """<!doctype html>
 <html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>%s</title><meta name="description" content="%s"><link rel="canonical" href="%s">
-<meta name="robots" content="index,follow,max-snippet:-1,max-image-preview:large"><meta name="google-site-verification" content="rUu0c6MG6V7epNjP9KNAwfU4qnzrEYPfzQoPN8ncvus"><meta name="theme-color" content="#0f5132">
+<meta name="robots" content="index,follow,max-snippet:-1,max-image-preview:large"><meta name="google-site-verification" content="S1PMT6gAosnhX3J5_bMEc-rDlFxIAj620013dOtwuW8"><meta name="google-site-verification" content="rUu0c6MG6V7epNjP9KNAwfU4qnzrEYPfzQoPN8ncvus"><meta name="theme-color" content="#0f5132">
 <meta property="og:type" content="website"><meta property="og:site_name" content="%s"><meta property="og:locale" content="ar_AR">
 <meta property="og:title" content="%s"><meta property="og:description" content="%s"><meta property="og:url" content="%s">
-<meta name="twitter:card" content="summary"><link rel="icon" href="favicon.svg" type="image/svg+xml">
+<meta property="og:image" content="og.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="مصحف النور - القرآن الكريم كاملاً"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="og.jpg"><link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="alternate" hreflang="ar" href="%s"><link rel="stylesheet" href="style.css">%s</head><body>
 """ % (e, d, canon, SITE, e, d, canon, canon, extra)
 
@@ -218,13 +261,14 @@ home = """
 <div class="live-card"><div class="live-info"><span class="live-dot" aria-hidden="true"></span><div><strong>إذاعة القرآن الكريم — بث مباشر</strong><span class="live-sub">يعمل ٢٤ ساعة طوال السنة</span></div></div>
 <button id="livePlay" class="btn-live" type="button">استمع الآن</button><audio id="liveAudio" preload="none" src="%s"></audio></div>
 <p id="liveStatus" class="live-status" role="status" aria-live="polite"></p></div></section>
+<section class="wrap sec"><div style="max-width:980px;margin:0 auto;padding:0 16px">%s</div></section>
 <section class="wrap sec" id="surahs"><div class="sec-head"><h2>سور القرآن الكريم</h2><p class="sec-sub">اضغط على أي سورة للاستماع والتلاوة بصوت القارئ الذي تختاره، أو لتحميلها mp3.</p></div>
 <label class="srch"><span class="srch-lbl">ابحث</span><input id="q" type="search" placeholder="اسم السورة أو رقمها، مثال: الكهف" autocomplete="off"></label>
 <div class="grid" id="surahGrid">%s</div><p id="noRes" class="no-res" hidden>لا توجد سورة بهذا الاسم.</p></section>
 %s
 <section class="wrap sec" id="reciters"><div class="sec-head"><h2>القراء</h2><p class="sec-sub">المصحف كامل برواية حفص عن عاصم بصوت كل قارئ.</p></div><div class="grid grid-rec">%s</div></section>
 <section class="wrap sec"><div class="info-box"><h2>عن المكتبة والبث</h2><p>نص المصحف مأخوذ من مشروع quran.com بنص مجمع الملك فهد (الرسم العثماني)، والتلاوات من خدمة mp3quran.net. البث المباشر يعمل من مصدر إذاعي مجاني ولا يحتاج تسجيلاً. الموقع صفحات ثابتة على استضافة مجانية، ولهذا يظل شغالاً طول السنة بدون اشتراك.</p><p><a href="about.html">تفاصيل المصادر والسياسة الكاملة</a></p></div></section>
-""" % (STREAMS[0][1], cards, AD, recs)
+""" % (STREAMS[0][1], share_block(BASE), cards, AD, recs)
 
 home_ld = [
  {"@context":"https://schema.org","@type":"WebSite","name":SITE,"url":BASE,"inLanguage":"ar",
@@ -257,12 +301,13 @@ for ch in chapters:
 <audio id="quranAudio" controls preload="none" src="%(u0)s"></audio>
 <div class="rec-picker" role="group" aria-label="اختر القارئ">%(btns)s</div>
 <div class="player-foot"><a id="dlLink" class="btn-dl" href="%(u0)s" download>تحميل سورة %(name)s mp3</a><span class="hint">يعمل بدون تحميل تطبيق · جودة عالية</span></div></div>
+%(share)s
 %(ad)s
 <section class="mushaf-wrap" aria-label="نص سورة %(name)s بالرسم العثماني"><h2 class="h2-small">نص سورة %(name)s</h2>%(bism)s<p class="mushaf">%(ayat)s</p></section>
 <section class="sec"><h2 class="h2-small">تحميل سورة %(name)s بصوت كل القراء</h2><ul class="dl-list">%(dls)s</ul></section>
 <nav class="pager" aria-label="التنقل بين السور">%(prev)s<a class="pg pg-home" href="index.html">فهرس السور</a>%(next)s</nav>
 </section>""" % dict(name=name, place=place, cnt=ayat(ch["verses_count"]), order=ar(ch["revelation_order"]),
-                     r0=RECITERS[0][0], u0=u0, btns=btns, ad=AD, bism=bism, ayat=ayat_html, dls=dls, prev=prev, next=nxt)
+                     r0=RECITERS[0][0], u0=u0, btns=btns, ad=AD, share=share_block(BASE + "surah-%03d.html" % n), bism=bism, ayat=ayat_html, dls=dls, prev=prev, next=nxt)
     lds = [
       {"@context":"https://schema.org","@type":"AudioObject","name":"سورة %s كاملة mp3" % name,
        "description":"سورة %s من القرآن الكريم كاملة بصوت مشاري العفاسي و%d قارئاً آخرين، برواية حفص عن عاصم." % (name, len(RECITERS)-1),
@@ -358,6 +403,12 @@ write("robots.txt", "User-agent: *\nAllow: /\n\nSitemap: %ssitemap.xml\n" % BASE
 write(".nojekyll", "")
 
 # ---------------- assets
+try:
+    _req = urllib.request.Request("https://quran-noor-bsl.pages.dev/og.jpg", headers={"User-Agent": "mushaf-alnoor/1.0"})
+    with urllib.request.urlopen(_req, timeout=30) as _r:
+        open(os.path.join(OUT, "og.jpg"), "wb").write(_r.read())
+except Exception as _e:
+    print("og image skipped:", _e)
 write("style.css", CSS)
 write("app.js", JS)
 write("favicon.svg", SVG)
