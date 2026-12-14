@@ -171,6 +171,7 @@ def share_block(url):
     from urllib.parse import quote
     u = quote(url, safe="")
     t = quote(SHARE_TEXT, safe="")
+    tw = quote(SHARE_TEXT + "\n" + url, safe="")
     return """<section class="share" aria-label="مشاركة الموقع" data-text="%s">
   <p class="share-line">%s</p>
   <div class="share-btns">
@@ -183,7 +184,7 @@ def share_block(url):
     <button class="sh sh-nat" type="button" hidden aria-label="مشاركة عبر الهاتف" title="مشاركة"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l4 4h-2.5v6h-3V7H8l4-4zM5 12h3v7h8v-7h3v9H5v-9z"/></svg></button>
   </div>
   <p class="share-ok" role="status" aria-live="polite"></p>
-</section>""" % (SHARE_TEXT, SHARE_TEXT, u, t, u, t, u, t, u, u, url)
+</section>""" % (SHARE_TEXT, SHARE_TEXT, u, tw, u, t, u, t, u, u, url)
 
 def audio(server, n):
     return server + "%03d.mp3" % n
