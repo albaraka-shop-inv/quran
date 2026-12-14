@@ -181,7 +181,7 @@ def head(title, desc, canon, extra=""):
     return """<!doctype html>
 <html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>%s</title><meta name="description" content="%s"><link rel="canonical" href="%s">
-<meta name="robots" content="index,follow,max-snippet:-1,max-image-preview:large"><meta name="theme-color" content="#0f5132">
+<meta name="robots" content="index,follow,max-snippet:-1,max-image-preview:large"><meta name="google-site-verification" content="rUu0c6MG6V7epNjP9KNAwfU4qnzrEYPfzQoPN8ncvus"><meta name="theme-color" content="#0f5132">
 <meta property="og:type" content="website"><meta property="og:site_name" content="%s"><meta property="og:locale" content="ar_AR">
 <meta property="og:title" content="%s"><meta property="og:description" content="%s"><meta property="og:url" content="%s">
 <meta name="twitter:card" content="summary"><link rel="icon" href="favicon.svg" type="image/svg+xml">
